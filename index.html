@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Master</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap');
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            min-height: 100vh;
+            background: #0f0c29;
+            background: linear-gradient(135deg, #0f0c29, #302b63, #24243e);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .quiz-wrapper {
+            width: 100%;
+            max-width: 750px;
+        }
+
+        /* Screens */
+        .screen {
+            display: none;
+            animation: fadeInUp 0.5s ease;
+        }
+
+        .screen.active { display: block; }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Start Screen */
+        .start-card {
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 30px;
+            padding: 60px 40px;
+            text-align: center;
+        }
+
+        .quiz-logo {
+            font-size: 80px;
+            margin-bottom: 20px;
+            animation: bounce 1s ease infinite alternate;
+        }
+
+        @keyframes bounce {
+            from { transform: translateY(0); }
+            to { transform: translateY(-15px); }
+        }
+
+        .start-card h1 {
+            font-size: 48px;
+            font-weight: 900;
+            background: linear-gradient(135deg, #f093fb, #f5576c, #4facfe);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 15px;
+        }
+
+        .start-card p {
+            color: rgba(255,255,255,0.6);
+            font-size: 16px;
+            margin-bottom: 40px;
+        }
+
+        .category-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin-bottom: 35px;
+        }
+
+        @media(max-width:500px){ .category-grid { grid-template-columns: 1fr 1fr; } }
+
+        .category-btn {
+            padding: 20px 15px;
+            border: 2px solid rgba(255,255,255,0.1);
+            background: rgba(255,255,255,0.05);
+            color: white;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: 'Nunito', sans-serif;
+        }
+
+        .category-btn:hover, .category-btn.selected {
+            border-color: #f093fb;
+            background: rgba(240,147,251,0.15);
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(240,147,251,0.2);
+        }
+
+        .category-btn .cat-icon { font-size: 32px; display: block; margin-bottom: 8px; }
+        .category-btn .cat-name { font-size: 13px; font-weight: 700; }
+
+        .start-btn {
+            padding: 18px 60px;
+            background: linear-gradient(135deg, #f093fb, #f5576c);
+            border: none;
+            color: white;
+            border-radius: 50px;
+            font-size: 18px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-family: 'Nunito', sans-serif;
+            letter-spacing: 1px;
+            box-shadow: 0 10px 30px rgba(240,147,251,0.3);
+        }
+
+        .start-btn:hover {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 15px 40px rgba(240,147,251,0.5);
+        }
+
+        /* Quiz Screen */
+        .quiz-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .score-badge {
+            background: linear-gradient(135deg, #f093fb, #f5576c);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 50px;
+            font-weight: 800;
+            font-size: 16px;
+        }
+
+        .question-counter {
+            color: rgba(255,255,255,0.6);
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .timer-display {
+            background: rgba(255,255,255,0.1);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 50px;
+            font-weight: 800;
+            font-size: 18px;
+            border: 2px solid rgba(255,255,255,0.2);
+            transition: all 0.3s;
+        }
+
+        .timer-display.warning {
+            background: rgba(239,68,68,0.2);
+            border-color: #ef4444;
+            color: #ef4444;
+            animation: timerPulse 0.5s ease infinite;
+        }
+
+        @keyframes timerPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        /* Progress Bar */
+        .progress-container {
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+            height: 8px;
+            margin-bottom: 30px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #f093fb, #4facfe);
+            border-radius: 10px;
+            transition: width 0.5s ease;
+        }
+
+        /* Question Card */
+        .question-card {
+            background: rgba(255,255,255,0.07);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.12);
+            border-radius: 25px;
+            padding: 35px;
+            margin-bottom: 25px;
+        }
+
+        .question-category {
+            display: inline-block;
+            background: linear-gradient(135deg, #4facfe, #00f2fe);
+            color: white;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            padding: 5px 15px;
+            border-radius: 20px;
+            margin-bottom: 20px;
+        }
+
+        .question-text {
+            color: white;
+            font-size: 22px;
+            font-weight: 700;
+            line-height: 1.4;
+        }
+
+        /* Answer Options */
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        @media(max-width:500px){ .options-grid { grid-template-columns: 1fr; } }
+
+        .option-btn {
+            padding: 18px 20px;
+            background: rgba(255,255,255,0.06);
+            border: 2px solid rgba(255,255,255,0.12);
+            color: white;
+            border-radius: 15px;
+            cursor: pointer;
+            font-family: 'Nunito', sans-serif;
+            font-size: 15px;
+            font-weight: 600;
+            text-align: left;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .option-label {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 800;
+            flex-shrink: 0;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            border-color: #f093fb;
+            background: rgba(240,147,251,0.1);
+            transform: translateX(5px);
+        }
+
+        .option-btn.correct {
+            background: rgba(16,185,129,0.2);
+            border-color: #10b981;
+            animation: correctPulse 0.5s ease;
+        }
+
+        .option-btn.wrong {
+            background: rgba(239,68,68,0.2);
+            border-color: #ef4444;
+            animation: wrongShake 0.5s ease;
+        }
+
+        @keyframes correctPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+        }
+
+        @keyframes wrongShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            75% { transform: translateX(8px); }
+        }
+
+        /* Feedback */
+        .feedback-banner {
+            text-align: center;
+            padding: 15px;
+            border-radius: 15px;
+            font-size: 18px;
+            font-weight: 800;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .feedback-banner.correct {
+            background: rgba(16,185,129,0.2);
+            color: #34d399;
+            border: 1px solid #10b981;
+            display: block;
+        }
+
+        .feedback-banner.wrong {
+            background: rgba(239,68,68,0.15);
+            color: #f87171;
+            border: 1px solid #ef4444;
+            display: block;
+        }
+
+        /* Result Screen */
+        .result-card {
+            background: rgba(255,255,255,0.05);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 30px;
+            padding: 50px 40px;
+            text-align: center;
+        }
+
+        .result-emoji {
+            font-size: 80px;
+            margin-bottom: 20px;
+            animation: resultBounce 0.5s ease infinite alternate;
+        }
+
+        @keyframes resultBounce {
+            from { transform: scale(1); }
+            to { transform: scale(1.1); }
+        }
+
+        .result-title {
+            font-size: 36px;
+            font-weight: 900;
+            color: white;
+            margin-bottom: 10px;
+        }
+
+        .final-score {
+            font-size: 72px;
+            font-weight: 900;
+            background: linear-gradient(135deg, #f093fb, #f5576c);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin: 20px 0;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            margin: 30px 0;
+        }
+
+        .stat-box {
+            background: rgba(255,255,255,0.08);
+            border-radius: 15px;
+            padding: 20px 15px;
+        }
+
+        .stat-box .value { color: white; font-size: 24px; font-weight: 800; }
+        .stat-box .label { color: rgba(255,255,255,0.5); font-size: 12px; margin-top: 5px; }
+
+        .action-btns {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .action-btn {
+            padding: 15px 35px;
+            border-radius: 50px;
+            font-family: 'Nunito', sans-serif;
+            font-size: 16px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #f093fb, #f5576c);
+            border: none;
+            color: white;
+        }
+
+        .btn-secondary {
+            background: transparent;
+            border: 2px solid rgba(255,255,255,0.3);
+            color: white;
+        }
+
+        .action-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        }
+
+        /* Combo display */
+        .combo-display {
+            position: fixed;
+            top: 30px;
+            right: 30px;
+            font-size: 28px;
+            font-weight: 900;
+            color: #fbbf24;
+            text-shadow: 0 0 20px #fbbf24;
+            transition: all 0.3s;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        .floating-points {
+            position: fixed;
+            font-size: 24px;
+            font-weight: 900;
+            pointer-events: none;
+            z-index: 100;
+            animation: floatUp 1s ease forwards;
+        }
+
+        @keyframes floatUp {
+            from { opacity: 1; transform: translateY(0); }
+            to { opacity: 0; transform: translateY(-100px); }
+        }
+    </style>
+</head>
+<body>
+    <div class="quiz-wrapper">
+        <!-- Start Screen -->
+        <div class="screen active" id="startScreen">
+            <div class="start-card">
+                <div class="quiz-logo">🧠</div>
+                <h1>Quiz Master</h1>
+                <p>Test your knowledge across different categories!</p>
+
+                <div class="category-grid">
+                    <button class="category-btn selected" onclick="selectCategory('science')">
+                        <span class="cat-icon">🔬</span>
+                        <span class="cat-name">Science</span>
+                    </button>
+                    <button class="category-btn" onclick="selectCategory('history')">
+                        <span class="cat-icon">🏛️</span>
+                        <span class="cat-name">History</span>
+                    </button>
+                    <button class="category-btn" onclick="selectCategory('tech')">
+                        <span class="cat-icon">💻</span>
+                        <span class="cat-name">Technology</span>
+                    </button>
+                    <button class="category-btn" onclick="selectCategory('nature')">
+                        <span class="cat-icon">🌿</span>
+                        <span class="cat-name">Nature</span>
+                    </button>
+                    <button class="category-btn" onclick="selectCategory('space')">
+                        <span class="cat-icon">🚀</span>
+                        <span class="cat-name">Space</span>
+                    </button>
+                    <button class="category-btn" onclick="selectCategory('sports')">
+                        <span class="cat-icon">⚽</span>
+                        <span class="cat-name">Sports</span>
+                    </button>
+                </div>
+
+                <button class="start-btn" onclick="startQuiz()">🚀 START QUIZ!</button>
+            </div>
+        </div>
+
+        <!-- Quiz Screen -->
+        <div class="screen" id="quizScreen">
+            <div class="quiz-header">
+                <div class="score-badge">⭐ Score: <span id="scoreDisplay">0</span></div>
+                <div class="question-counter">Question <span id="qNum">1</span> of 8</div>
+                <div class="timer-display" id="timerDisplay">⏱️ 15</div>
+            </div>
+
+            <div class="progress-container">
+                <div class="progress-bar" id="progressBar" style="width:0%"></div>
+            </div>
+
+            <div class="question-card">
+                <span class="question-category" id="questionCategory">SCIENCE</span>
+                <div class="question-text" id="questionText">Loading question...</div>
+            </div>
+
+            <div class="options-grid" id="optionsGrid"></div>
+
+            <div class="feedback-banner" id="feedbackBanner"></div>
+        </div>
+
+        <!-- Result Screen -->
+        <div class="screen" id="resultScreen">
+            <div class="result-card">
+                <div class="result-emoji" id="resultEmoji">🏆</div>
+                <div class="result-title" id="resultTitle">Amazing!</div>
+                <div style="color:rgba(255,255,255,0.6);">Your Final Score</div>
+                <div class="final-score" id="finalScore">0</div>
+
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <div class="value" id="correctCount">0</div>
+                        <div class="label">✅ Correct</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="value" id="wrongCount">0</div>
+                        <div class="label">❌ Wrong</div>
+                    </div>
+                    <div class="stat-box">
+                        <div class="value" id="timeBonus">0</div>
+                        <div class="label">⚡ Time Bonus</div>
+                    </div>
+                </div>
+
+                <div class="action-btns">
+                    <button class="action-btn btn-primary" onclick="startQuiz()">🔄 Play Again</button>
+                    <button class="action-btn btn-secondary" onclick="showScreen('startScreen')">🏠 Home</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="combo-display" id="comboDisplay" style="display:none"></div>
+
+    <script>
+        const allQuestions = {
+            science: [
+                { q: "What is the chemical symbol for water?", opts: ["H2O", "CO2", "O2", "NaCl"], answer: 0 },
+                { q: "How many bones are in the adult human body?", opts: ["206", "208", "186", "212"], answer: 0 },
+                { q: "What is the speed of light?", opts: ["3×10⁸ m/s", "3×10⁶ m/s", "3×10¹⁰ m/s", "3×10⁴ m/s"], answer: 0 },
+                { q: "What gas do plants absorb during photosynthesis?", opts: ["CO2", "O2", "N2", "H2"], answer: 0 },
+                { q: "What is the powerhouse of the cell?", opts: ["Nucleus", "Mitochondria", "Ribosome", "Golgi"], answer: 1 },
+                { q: "What is DNA's full form?", opts: ["Deoxyribonucleic Acid", "Diboron Nitrate Acid", "Dioxin N-Acetyl", "Dimeric Nucleic Acid"], answer: 0 },
+                { q: "What is the atomic number of Carbon?", opts: ["6", "8", "12", "14"], answer: 0 },
+                { q: "Which planet is closest to the Sun?", opts: ["Venus", "Earth", "Mercury", "Mars"], answer: 2 }
+            ],
+            tech: [
+                { q: "What does CPU stand for?", opts: ["Central Processing Unit", "Computer Power Unit", "Core Processing Unit", "Central Power Unit"], answer: 0 },
+                { q: "Who founded Apple Inc.?", opts: ["Bill Gates", "Steve Jobs", "Mark Zuckerberg", "Elon Musk"], answer: 1 },
+                { q: "What language is used for web styling?", opts: ["HTML", "CSS", "JavaScript", "Python"], answer: 1 },
+                { q: "What does RAM stand for?", opts: ["Read Access Memory", "Random Access Memory", "Real-time Access Memory", "Remote Access Memory"], answer: 1 },
+                { q: "Who invented the internet?", opts: ["Bill Gates", "Tim Berners-Lee", "Steve Jobs", "Mark Zuckerberg"], answer: 1 },
+                { q: "What is the binary representation of 10?", opts: ["1000", "1010", "1100", "0110"], answer: 1 },
+                { q: "Which programming language is known as the 'mother' of all languages?", opts: ["Python", "Java", "C", "Assembly"], answer: 2 },
+                { q: "What does URL stand for?", opts: ["Universal Resource Locator", "Uniform Resource Locator", "Unique Resource Link", "Universal Record Link"], answer: 1 }
+            ],
+            space: [
+                { q: "How many planets are in our Solar System?", opts: ["7", "8", "9", "10"], answer: 1 },
+                { q: "Which is the largest planet?", opts: ["Saturn", "Neptune", "Jupiter", "Uranus"], answer: 2 },
+                { q: "What is the closest star to Earth?", opts: ["Alpha Centauri", "Betelgeuse", "Sirius", "The Sun"], answer: 3 },
+                { q: "Which planet has the most moons?", opts: ["Jupiter", "Saturn", "Uranus", "Neptune"], answer: 1 },
+                { q: "What is a light-year?", opts: ["Unit of time", "Unit of distance", "Unit of speed", "Unit of mass"], answer: 1 },
+                { q: "Who was the first human on the Moon?", opts: ["Buzz Aldrin", "Yuri Gagarin", "Neil Armstrong", "Alan Shepard"], answer: 2 },
+                { q: "What is the Great Red Spot on Jupiter?", opts: ["A volcano", "A storm", "A crater", "A sea"], answer: 1 },
+                { q: "What is the diameter of Earth approximately?", opts: ["6,371 km", "12,742 km", "8,000 km", "10,000 km"], answer: 1 }
+            ]
+        };
+
+        let selectedCategory = 'science';
+        let currentQuestions = [];
+        let currentQ = 0;
+        let score = 0;
+        let correctAnswers = 0;
+        let wrongAnswers = 0;
+        let totalTimeBonus = 0;
+        let timeLeft = 15;
+        let timer = null;
+        let combo = 0;
+        let answered = false;
+        const labels = ['A', 'B', 'C', 'D'];
+
+        function selectCategory(cat) {
+            selectedCategory = cat;
+            document.querySelectorAll('.category-btn').forEach(btn => btn.classList.remove('selected'));
+            event.target.closest('.category-btn').classList.add('selected');
+        }
+
+        function showScreen(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        function startQuiz() {
+            const cat = allQuestions[selectedCategory] || allQuestions.science;
+            currentQuestions = [...cat].sort(() => Math.random() - 0.5).slice(0, 8);
+            currentQ = 0;
+            score = 0;
+            correctAnswers = 0;
+            wrongAnswers = 0;
+            totalTimeBonus = 0;
+            combo = 0;
+            showScreen('quizScreen');
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            if (currentQ >= currentQuestions.length) {
+                showResult();
+                return;
+            }
+
+            answered = false;
+            const q = currentQuestions[currentQ];
+            document.getElementById('qNum').textContent = currentQ + 1;
+            document.getElementById('progressBar').style.width = `${(currentQ / currentQuestions.length) * 100}%`;
+            document.getElementById('questionCategory').textContent = selectedCategory.toUpperCase();
+            document.getElementById('questionText').textContent = q.q;
+            document.getElementById('feedbackBanner').className = 'feedback-banner';
+            document.getElementById('feedbackBanner').textContent = '';
+
+            const grid = document.getElementById('optionsGrid');
+            grid.innerHTML = q.opts.map((opt, i) => `
+                <button class="option-btn" onclick="selectAnswer(${i})">
+                    <span class="option-label">${labels[i]}</span>
+                    ${opt}
+                </button>
+            `).join('');
+
+            startTimer();
+        }
+
+        function startTimer() {
+            clearInterval(timer);
+            timeLeft = 15;
+            updateTimerDisplay();
+
+            timer = setInterval(() => {
+                timeLeft--;
+                updateTimerDisplay();
+                if (timeLeft <= 0) {
+                    clearInterval(timer);
+                    if (!answered) timeOut();
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const display = document.getElementById('timerDisplay');
+            display.textContent = `⏱️ ${timeLeft}`;
+            display.className = timeLeft <= 5 ? 'timer-display warning' : 'timer-display';
+        }
+
+        function timeOut() {
+            answered = true;
+            combo = 0;
+            wrongAnswers++;
+            const buttons = document.querySelectorAll('.option-btn');
+            buttons[currentQuestions[currentQ].answer].classList.add('correct');
+            buttons.forEach(b => b.disabled = true);
+            showFeedback(false, "⏰ Time's Up!");
+            setTimeout(() => { currentQ++; loadQuestion(); }, 2000);
+        }
+
+        function selectAnswer(index) {
+            if (answered) return;
+            answered = true;
+            clearInterval(timer);
+
+            const q = currentQuestions[currentQ];
+            const buttons = document.querySelectorAll('.option-btn');
+            buttons.forEach(b => b.disabled = true);
+
+            if (index === q.answer) {
+                buttons[index].classList.add('correct');
+                const bonus = Math.floor(timeLeft * 10);
+                const comboBonus = combo * 5;
+                score += 100 + bonus + comboBonus;
+                totalTimeBonus += bonus;
+                correctAnswers++;
+                combo++;
+
+                showFloatingPoints(`+${100 + bonus}`, buttons[index]);
+                showFeedback(true, `✅ Correct! +${100 + bonus} points`);
+                updateCombo();
+            } else {
+                buttons[index].classList.add('wrong');
+                buttons[q.answer].classList.add('correct');
+                wrongAnswers++;
+                combo = 0;
+                showFeedback(false, `❌ Wrong! The answer was: ${q.opts[q.answer]}`);
+                hideCombo();
+            }
+
+            document.getElementById('scoreDisplay').textContent = score;
+            setTimeout(() => { currentQ++; loadQuestion(); }, 2000);
+        }
+
+        function showFeedback(correct, msg) {
+            const fb = document.getElementById('feedbackBanner');
+            fb.textContent = msg;
+            fb.className = `feedback-banner ${correct ? 'correct' : 'wrong'}`;
+        }
+
+        function updateCombo() {
+            if (combo > 1) {
+                const cd = document.getElementById('comboDisplay');
+                cd.textContent = `🔥 ${combo}x Combo!`;
+                cd.style.display = 'block';
+                setTimeout(() => { cd.style.display = 'none'; }, 1500);
+            }
+        }
+
+        function hideCombo() {
+            document.getElementById('comboDisplay').style.display = 'none';
+        }
+
+        function showFloatingPoints(text, element) {
+            const fp = document.createElement('div');
+            fp.className = 'floating-points';
+            fp.textContent = text;
+            const rect = element.getBoundingClientRect();
+            fp.style.left = rect.left + 'px';
+            fp.style.top = rect.top + 'px';
+            fp.style.color = '#fbbf24';
+            document.body.appendChild(fp);
+            setTimeout(() => fp.remove(), 1000);
+        }
+
+        function showResult() {
+            const percent = Math.round((correctAnswers / currentQuestions.length) * 100);
+            let emoji, title;
+
+            if (percent >= 90) { emoji = '🏆'; title = 'Outstanding!'; }
+            else if (percent >= 70) { emoji = '🎉'; title = 'Great Job!'; }
+            else if (percent >= 50) { emoji = '👍'; title = 'Good Effort!'; }
+            else { emoji = '📚'; title = 'Keep Learning!'; }
+
+            document.getElementById('resultEmoji').textContent = emoji;
+            document.getElementById('resultTitle').textContent = title;
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('correctCount').textContent = correctAnswers;
+            document.getElementById('wrongCount').textContent = wrongAnswers;
+            document.getElementById('timeBonus').textContent = totalTimeBonus;
+
+            showScreen('resultScreen');
+        }
+    </script>
+</body>
+</html>
